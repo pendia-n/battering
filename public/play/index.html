@@ -73,6 +73,10 @@ canvas{display:block;width:100%;height:100%}
 }
 @media (pointer:coarse) and (orientation:portrait){#rotatePrompt{display:flex}}
 @media (max-width:850px) and (orientation:portrait){#rotatePrompt{display:flex}}
+@media (hover:hover) and (pointer:fine){
+ #jl,#dashBtn,#jumpBtn,#fallbackBtn,#turnBtn,#autoBtn{display:none!important}
+ #keyHints{max-width:min(36vw,340px)}
+}
 </style>
 </head>
 <body>

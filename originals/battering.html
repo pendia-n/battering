@@ -73,6 +73,10 @@ canvas{display:block;width:100%;height:100%}
 }
 @media (pointer:coarse) and (orientation:portrait){#rotatePrompt{display:flex}}
 @media (max-width:850px) and (orientation:portrait){#rotatePrompt{display:flex}}
+@media (hover:hover) and (pointer:fine){
+ #jl,#dashBtn,#jumpBtn,#fallbackBtn,#turnBtn,#autoBtn{display:none!important}
+ #keyHints{max-width:min(36vw,340px)}
+}
 </style>
 </head>
 <body>
@@ -277,7 +281,7 @@ window.addEventListener('mousemove',e=>{
   else if(mouseDrag){P.yaw-=(e.clientX-lastMX)*0.006;P.pitch-=(e.clientY-lastMY)*0.004;lastMX=e.clientX;lastMY=e.clientY;}
   P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch));
 });
-ren.domElement.addEventListener('click',()=>{if(!isMobile&&ren.domElement.requestPointerLock)ren.domElement.requestPointerLock();});
+ren.domElement.addEventListener('click',()=>{if(started&&!clashPaused&&!isMobile&&!document.pointerLockElement&&ren.domElement.requestPointerLock)ren.domElement.requestPointerLock()?.catch(()=>{});});
 ren.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 window.addEventListener('mousedown',e=>{if(!isMobile&&e.button===0&&e.target===ren.domElement)shoot();});
 scene.add(cam);
@@ -326,6 +330,18 @@ function doDash(){if(P.dashT>0)return;P.dashT=0.85;const fx=-Math.sin(P.yaw),fz=
 function doJump(){if(!P.grounded)return;P.vy=7.5;P.grounded=false;showMsg('JUMP');}
 
 // ---- Pickups ----
+let supplyTimer=0;
+function resupply(){
+  for(const type of ['bullets','arrows']){
+    for(let i=0;i<16;i++){
+      const angle=Math.random()*Math.PI*2, radius=5+Math.random()*12;
+      const x=P.x+Math.cos(angle)*radius,z=P.z+Math.sin(angle)*radius;
+      if(!blocked(x,z,0.6)&&!pickups.some(g=>g.userData.alive&&g.userData.type===type&&Math.hypot(g.position.x-P.x,g.position.z-P.z)<15)){
+        spawnPickup(type,x,z);break;
+      }
+    }
+  }
+}
 const pickups=[];
 function spawnPickup(type,x,z){
   const g=new THREE.Group();
@@ -627,7 +643,7 @@ function startLevel(lv){
   killWindow=[];quotaEarnedThisLevel=false;streakCelebrationPlayed=false;while(avatarKillTimes.length&&performance.now()/1000-avatarKillTimes[0]>60)avatarKillTimes.shift();refreshAllyQuota();
   P.x=0; P.z=18; P.yaw=0; P.pitch=0; P.hp=100; P.bullets=22+level; P.arrows=6+Math.floor(level/2); P.magic=1+Math.floor(level/3);
   P.potions=0; P.shields=1; P.kills=0; P.outT=0; P.iframes=0; P.vy=0; P.grounded=true; P.lakeHideT=0;
-  updateUI(); updateAmmo(); matchTime=180; zoneBaseR=95; zoneTime=0; zoneCenter.set(0,0,0); spawnTimer=3;
+  supplyTimer=0;updateUI(); updateAmmo(); matchTime=180; zoneBaseR=95; zoneTime=0; zoneCenter.set(0,0,0); spawnTimer=3;
   NPC_COUNT=15+Math.floor(Math.random()*4);
   NPC_FAIL=Math.max(1, Math.floor(NPC_COUNT*casualtyAllowanceRate(level)));
   // scatter NPCs more on big map
@@ -734,6 +750,8 @@ function loop(){
     if(P.outT>=10){P.hp=Math.max(0,P.hp-18);P.outT=0;updateUI();showMsg('-18% ZONE');sfxHurt();if(P.hp<=0)gameOver('ZONE DEATH');}
   } else {warn.style.opacity='0';P.outT=0;}
 
+  supplyTimer-=dt;
+  if(supplyTimer<=0){resupply();supplyTimer=matchTime<60?5:12;}
   // pickups
   pickups.forEach(p=>{
     if(!p.userData.alive) return;
@@ -870,9 +888,9 @@ function loop(){
     }
     const dx=tx-mo.position.x, dz=tz-mo.position.z, dist=Math.hypot(dx,dz);
     const minD=tip?3.1:1.6;
-    const lm=0.75+Math.min(0.4,level*0.03);
+    const lm=1.05+Math.min(0.4,level*0.03);
     if(dist>minD){
-      const sp=ud.speed*lm*(ud.aggro?1.15:0.9);
+      const sp=ud.speed*lm*(ud.aggro?1.15:1.10);
       let nx=mo.position.x+(dx/dist)*sp*dt, nz=mo.position.z+(dz/dist)*sp*dt;
       if(!blocked(nx,mo.position.z,0.9)) mo.position.x=nx;
       if(!blocked(mo.position.x,nz,0.9)) mo.position.z=nz;
@@ -886,7 +904,7 @@ function loop(){
 
     ud.attackCD-=dt;
     if(ud.attackCD<=0 && dist<4.8){
-      ud.attackCD=2.2+Math.random()*1.0;
+      ud.attackCD=1.45+Math.random()*0.55;
       ud.isAttacking=true;
       ud.animT=0.55;
       if(tip && !playerHidden){
