@@ -26,3 +26,7 @@ Dash checks collisions along its path; building collision footprints follow rect
 Build copies Three.js0.170 locally, generates `/play/`, and saves a source hash in `/version.json`. Supplied `battering.svg` supplies the logo and favicon; Desktop/d.png is used only as the Balagan card cover.
 
 Production: battering.balagan.live. Service bindings: balagan accounts and balagan-game-wallet credits. Balagan's shared catalogue places Battering directly after Mosslight Cove and automatically supplies it to Thiskicks.
+
+## Automatic Balagan sign-in
+
+Existing Balagan sessions are restored automatically when opening the menu, ranking or game-entry page. Returning to a menu refreshes account state. An active run never triggers automatic navigation. `/auth/restore` returns anonymous visitors without forcing a sign-in form. Cookies remain host-scoped, Secure, HttpOnly and SameSite=Lax; token and combat rules are unchanged.
