@@ -1,5 +1,5 @@
 import {createAccountSession} from '/session.mjs';
-const BATTERING_MODE=new URLSearchParams(location.search).get('mode')==='hvm'?'hvm':'solo',CLASH_SETTING='city';
+const BATTERING_MODE=['hvm','hvh'].includes(new URLSearchParams(location.search).get('mode'))?'hvm':'solo',CLASH_SETTING='city';
 let batteringPlayerKills=0,activeRun=null,visitId=null,nextRound=null,user=null,queue=Promise.resolve();
 const status=document.createElement('span');status.id='clash-status';status.textContent='Guest play · no account achievements or rewards';const nav=document.createElement('nav');nav.id='clash-nav';nav.innerHTML='<a href="/">← Main page</a><a href="/rankings/">Solo ranking</a><a href="https://balagan.live/">Balagan ↗</a><a id="signin" href="/auth/start?next=/play/">Sign in</a>';document.body.append(nav,status);audioControls();startAmbientBgm=()=>startMusic();
 const accountSession=createAccountSession({mayRestore:()=>!started,onUser(nextUser){user=nextUser;const link=document.getElementById('signin');link.textContent=user?user.username:'Sign in';link.href=user?'https://balagan.live/account':'/auth/start?next='+encodeURIComponent(location.pathname+location.search);}});
@@ -16,3 +16,25 @@ const oldKey=()=>{}; // Old hotkeys are intercepted by the shared capture-phase 
 for(const [id,label] of [['btnGun','🔫<small>J</small>'],['btnBow','🗞️<small>K</small>'],['btnThunder','🙏<small>L</small>'],['dashBtn','DASH [R]'],['jumpBtn','JUMP [T]']]){const el=document.getElementById(id);if(el)el.innerHTML=label;}
 const oldHints=document.getElementById('keyHints');if(oldHints){oldHints.id='desktopHint';oldHints.textContent='Click scene to aim · WASD move · J gun · K newspaper · L prayer · M ally · P potion · I shield · F fall back · Q turn · R dash · T jump · G auto-run · Esc pause';oldHints.style.display=isMobile?'none':'block';}
 if(!isMobile)document.getElementById('jl').style.display='none';
+
+import '/live.js'
+let humanMatch
+if(new URLSearchParams(location.search).get('mode')==='hvh'){
+ document.getElementById('start').style.display='none'
+ identity.finally(()=>{
+  humanMatch=window.joinLive({
+   world:CLASH_SETTING,bot:location.pathname+'?mode=hvm',
+   start({seed}){
+    started=true;transitioning=false;clashPaused=false;startMusic()
+    // Identical opening spawn rolls, then each player's own decisions drive the arena.
+    const original=Math.random
+    Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+    try{originalLevel(1);startAmbientBgm()}finally{Math.random=original}
+    started=true
+   },
+   snapshot:()=>({saved:npcs.filter(n=>n.userData.alive).length,kills:batteringPlayerKills,hp:P.hp}),
+   stop(){started=false;document.exitPointerLock?.()}
+  })
+ })
+ gameOver=function(){humanMatch?.finish()}
+}

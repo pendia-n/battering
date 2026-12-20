@@ -508,7 +508,7 @@ function loop(){
   if(!started){cam.position.set(Math.sin(clock.elapsedTime*0.08)*18,5,22);cam.lookAt(0,5,0);ren.render(scene,cam);return;}
 
   if(clashPaused||transitioning){ren.render(scene,cam);return;}
-  matchTime-=dt;
+  matchTime=humanMatch?humanMatch.time():matchTime-dt;
   if(matchTime<=0){transitioning=true;if(BATTERING_MODE==='hvm'){gameOver('Match complete');return;}batteringRoundClear();if(level>=100){gameOver('100 rounds complete');return;}const expected=level;setTimeout(()=>{if(started&&level===expected)startLevel(level+1)},1400);return;}
   document.getElementById('timer').textContent=Math.floor(matchTime/60)+':'+String(Math.floor(matchTime%60)).padStart(2,'0');
 
@@ -811,7 +811,7 @@ window.addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.upda
 function batteringZoneRing(inner,outer){const geo=new THREE.RingGeometry(1,2,64),pos=geo.attributes.position;for(let i=0;i<pos.count;i++){const a=Math.atan2(pos.getY(i),pos.getX(i)),r=zoneRadiusAt(zoneCenter.x+Math.cos(a),zoneCenter.z-Math.sin(a))+(i<65?inner:outer);pos.setXYZ(i,Math.cos(a)*r,Math.sin(a)*r,0)}geo.computeBoundingSphere();return geo}
 
 import {createAccountSession} from '/session.mjs';
-const BATTERING_MODE=new URLSearchParams(location.search).get('mode')==='hvm'?'hvm':'solo',CLASH_SETTING='city';
+const BATTERING_MODE=['hvm','hvh'].includes(new URLSearchParams(location.search).get('mode'))?'hvm':'solo',CLASH_SETTING='city';
 let batteringPlayerKills=0,activeRun=null,visitId=null,nextRound=null,user=null,queue=Promise.resolve();
 const status=document.createElement('span');status.id='clash-status';status.textContent='Guest play · no account achievements or rewards';const nav=document.createElement('nav');nav.id='clash-nav';nav.innerHTML='<a href="/">← Main page</a><a href="/rankings/">Solo ranking</a><a href="https://balagan.live/">Balagan ↗</a><a id="signin" href="/auth/start?next=/play/">Sign in</a>';document.body.append(nav,status);audioControls();startAmbientBgm=()=>startMusic();
 const accountSession=createAccountSession({mayRestore:()=>!started,onUser(nextUser){user=nextUser;const link=document.getElementById('signin');link.textContent=user?user.username:'Sign in';link.href=user?'https://balagan.live/account':'/auth/start?next='+encodeURIComponent(location.pathname+location.search);}});
@@ -829,12 +829,34 @@ for(const [id,label] of [['btnGun','🔫<small>J</small>'],['btnBow','🗞️<sm
 const oldHints=document.getElementById('keyHints');if(oldHints){oldHints.id='desktopHint';oldHints.textContent='Click scene to aim · WASD move · J gun · K newspaper · L prayer · M ally · P potion · I shield · F fall back · Q turn · R dash · T jump · G auto-run · Esc pause';oldHints.style.display=isMobile?'none':'block';}
 if(!isMobile)document.getElementById('jl').style.display='none';
 
+import '/live.js'
+let humanMatch
+if(new URLSearchParams(location.search).get('mode')==='hvh'){
+ document.getElementById('start').style.display='none'
+ identity.finally(()=>{
+  humanMatch=window.joinLive({
+   world:CLASH_SETTING,bot:location.pathname+'?mode=hvm',
+   start({seed}){
+    started=true;transitioning=false;clashPaused=false;startMusic()
+    // Identical opening spawn rolls, then each player's own decisions drive the arena.
+    const original=Math.random
+    Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+    try{originalLevel(1);startAmbientBgm()}finally{Math.random=original}
+    started=true
+   },
+   snapshot:()=>({saved:npcs.filter(n=>n.userData.alive).length,kills:batteringPlayerKills,hp:P.hp}),
+   stop(){started=false;document.exitPointerLock?.()}
+  })
+ })
+ gameOver=function(){humanMatch?.finish()}
+}
+
 // One keyboard map for both original engines; capture prevents legacy key conflicts.
 let clashPaused=false,clashFireTimer=null,clashHeldWeapon=null;
 const clashPausePanel=document.createElement('section');clashPausePanel.id='clash-pause';clashPausePanel.hidden=true;clashPausePanel.innerHTML='<div><h2>Paused</h2><p>J · Gun &nbsp; K · Newspaper &nbsp; L · Prayer<br>M · Ally &nbsp; WASD · Move<br>P · Potion &nbsp; I · Shield &nbsp; F · Fall back &nbsp; Q · Quick turn<br>R · Dash &nbsp; T · Jump &nbsp; G · Auto-run on/off</p><button id="clash-resume">Resume · Esc</button><button id="clash-quit">Back to Battering main page</button></div>';document.body.append(clashPausePanel);
 function clashStopFire(){clearInterval(clashFireTimer);clashFireTimer=null;clashHeldWeapon=null;}
 function clashResetInput(){clashStopFire();keys.clear();move.x=move.y=0;}
-function clashSetPaused(value){if(!started)return;clashPaused=value;if(typeof paused!=='undefined')paused=value;clashPausePanel.hidden=!value;clashResetInput();if(value)document.exitPointerLock?.();}
+function clashSetPaused(value){if(humanMatch){if(value&&confirm("Leave this live match? The clock keeps running."))location.assign("/");return}if(!started)return;clashPaused=value;if(typeof paused!=='undefined')paused=value;clashPausePanel.hidden=!value;clashResetInput();if(value)document.exitPointerLock?.();}
 document.querySelector('#clash-quit').onclick=clashQuit;
 document.querySelector('#clash-resume').onclick=()=>clashSetPaused(false);
 let clashPauseButton=document.getElementById('pauseBtn');if(!clashPauseButton){clashPauseButton=document.createElement('button');clashPauseButton.id='pauseBtn';clashPauseButton.textContent='Pause · Esc';document.body.append(clashPauseButton)}clashPauseButton.onclick=()=>clashSetPaused(!clashPaused);

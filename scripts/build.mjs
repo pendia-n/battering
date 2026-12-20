@@ -32,6 +32,7 @@ code=code.replace("function spawnFX(type,", "function spawnFX(type,"); // Origin
 code=code.replace("ud.isAttacking=true;", "ud.isAttacking=true;sound(ud.type,Math.hypot(mo.position.x-P.x,mo.position.z-P.z));");
 code=code.replace("my.userData.attackCD=.72;", "my.userData.attackCD=.72;sound('slap',Math.hypot(my.position.x-P.x,my.position.z-P.z));");
 code=code.replace("document.getElementById('quitBtn').onclick=()=>{", "document.getElementById('quitBtn').onclick=()=>{location.assign('/');return;");
+code=code.replace("matchTime-=dt;", "matchTime=humanMatch?humanMatch.time():matchTime-dt;");
 code+= '\n'+readFileSync('scripts/game-bridge.js','utf8')+'\n'+readFileSync('scripts/desktop-controls.js','utf8');
 html=html.replace(match[0],'<script type="module" src="./game.js"></script>').replace('https://unpkg.com/three@0.170.0/build/three.module.js','/vendor/three.module.js').replace(/<title>.*?<\/title>/,'<title>Battering</title><link rel="icon" href="/logo.svg" type="image/svg+xml"><link rel="stylesheet" href="/game-shell.css">');
 html=html.replace(/<p id="startDesc"[\s\S]*?<\/p>/,'<p id="startDesc">Protect civilians in a shrinking city safe zone. Solo has up to 100 three-minute rounds; HVM is one free ten-minute match. Gun, newspapers, prayer and earned allies help you survive.</p>').replace(/<div id="modeCard"[\s\S]*?<\/div><\/div>/,'<div id="modeCard" hidden><button id="modeSelect">Play</button><div id="modeExplain"></div></div>');html=html.replace(/Peace <span id="peaceTokens">0<\/span>/,'City rescue');
