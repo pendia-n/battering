@@ -6,6 +6,8 @@ window.joinLive = function joinLive({world,start,snapshot,stop,mirror,bot}){
  const card=document.createElement('div');panel.append(card)
  const hud=document.createElement('div')
  hud.style.cssText='position:fixed;z-index:9000;bottom:2px;left:50%;transform:translateX(-50%);background:#091824e0;color:#ccfff1;font:600 clamp(10px,1.3vw,14px)/1.4 system-ui;padding:4px 10px;border-radius:10px;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden'
+ if(slime)hud.style.cssText+=';bottom:auto;left:12px;top:14%;transform:none'
+ else hud.style.bottom='max(46px,8vh)'
  hud.hidden=true;document.body.append(hud)
  function show(title,note,links=true){
   panel.style.display='grid';hud.hidden=true
@@ -51,8 +53,14 @@ window.joinLive = function joinLive({world,start,snapshot,stop,mirror,bot}){
   if(data.kind==='table'&&round===data.round){
    until=performance.now()+data.remaining
    const place=data.rows.findIndex(row=>row.id===id)+1
+   if(!place)return
+   if(!slime){
+    const rank=document.getElementById('rank'),saved=document.getElementById('saved')
+    if(rank)rank.textContent=String(place)
+    if(saved)saved.textContent=String(data.rows[place-1].saved)
+   }
    const label='#'+place+'/'+data.rows.length+' · '+score(data.rows[place-1])+'  |  '+(place===1?'Next ':'Leading ')+score(data.rows[place===1?1:0])
-   if(playing){hud.hidden=false;hud.textContent=label;mirror?.(data.peer)}
+   if(playing){hud.hidden=false;hud.textContent=slime?'Place '+place+' / '+data.rows.length:label;mirror?.(data.peer)}
    else if(!begin||panel.querySelector('a'))show('Waiting for results · '+Math.ceil(data.remaining/1000)+'s',data.rows.map(score).join('\n'))
   }
   if(data.kind==='result'){

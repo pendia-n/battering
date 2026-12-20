@@ -477,7 +477,7 @@ function startLevel(lv){
   for(let i=0;i<5;i++) spawnPickup('arrows',(Math.random()-0.5)*70,(Math.random()-0.5)*70);
   for(let i=0;i<4;i++) spawnPickup(['shield_copper','shield_silver','shield_gold'][i%3],(Math.random()-0.5)*70,(Math.random()-0.5)*70);
   updateNPCUI(NPC_COUNT,0);
-  showMsg('LEVEL '+level+' · 3 MIN');
+  showMsg(BATTERING_MODE==='hvm'?'CITY RESCUE · 10 MIN':'LEVEL '+level+' · 3 MIN');
 }
 function spawnRandomMonster(x,z){
   const r=Math.random();
