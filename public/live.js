@@ -38,14 +38,14 @@ window.joinLive = function joinLive({world,start,snapshot,stop,mirror,bot}){
  ws.onmessage=e=>{
   const data=JSON.parse(e.data)
   if(data.kind==='error')return fail(data.message)
-  if(data.kind==='waiting')show('Finding players · '+data.count+'/'+data.cap,'Starts automatically with at least two people.\nFree live match · No tokens or solo ranking')
+  if(data.kind==='waiting')show('Finding players · '+data.count+'/'+data.cap,'Quick Match · 2 seconds · CPU fallback\nFree live match · No tokens or solo ranking')
   if(data.kind==='prepare'){
    cancel();round=data.round;id=data.id
    const at=performance.now()+data.delay
    until=at+data.duration
    begin=setInterval(()=>{
     const left=Math.ceil((at-performance.now())/1000)
-    if(left>0){show('Round '+round+' · '+left,data.names.join('  ·  ')+(data.rival?'\nOpposite you · '+data.rival:''),false);return}
+    if(left>0){show((round>1?'Advanced · ':'')+'Round '+round+' · '+left,data.names.join('  ·  ')+(data.rival?'\nOpposite you · '+data.rival:''),false);return}
     clearInterval(begin);panel.style.display='none';playing=true
     start(data);clock=setInterval(()=>submit(),250);submit()
    },80)
@@ -65,6 +65,11 @@ window.joinLive = function joinLive({world,start,snapshot,stop,mirror,bot}){
   }
   if(data.kind==='result'){
    ended=true;cancel()
+   try{
+    const mine=data.rows.find(item=>item.id===id)
+    const key='best:'+world
+    localStorage.setItem(key,String(Math.max(Number(localStorage.getItem(key))||0,slime?mine.kills:mine.saved)))
+   }catch{}
    show(data.eliminated?'Eliminated · Round '+round:'Live results',data.rows.map((r,i)=>(i+1)+'. '+score(r)+(r.id===id?' (you)':'')).join('\n'))
   }
  }

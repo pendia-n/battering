@@ -30,3 +30,6 @@ Production: battering.balagan.live. Service bindings: balagan accounts and balag
 ## Automatic Balagan sign-in
 
 Existing Balagan sessions are restored automatically when opening the menu, ranking or game-entry page. Returning to a menu refreshes account state. An active run never triggers automatic navigation. `/auth/restore` returns anonymous visitors without forcing a sign-in form. Cookies remain host-scoped, Secure, HttpOnly and SameSite=Lax; token and combat rules are unchanged.
+
+## Quick Match
+Each live group gets a dedicated room. After two seconds, a lone arrival competes against three labelled CPU score simulations. Each human protects their own civilians. Survivor count, kills and health break ties among finishers. No wallet or ranked results.
