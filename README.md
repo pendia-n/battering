@@ -33,3 +33,6 @@ Existing Balagan sessions are restored automatically when opening the menu, rank
 
 ## Quick Match
 Each live group gets a dedicated room. After two seconds, a lone arrival competes against three labelled CPU score simulations. Each human protects their own civilians. Survivor count, kills and health break ties among finishers. No wallet or ranked results.
+
+## Match preferences
+Quick Match searches for two seconds and permits CPU fill. Humans only has a separate queue with a 30-second limit. Leaving forfeits the seat. No official standings or rewards apply to live games. Graphics resolution preferences and recent results stay on this device.

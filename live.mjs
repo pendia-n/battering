@@ -7,7 +7,8 @@ export class LiveLobby {
  constructor(){this.waiting=[];this.serial=0}
  join(request){
   const forge=new URL(request.url).searchParams.get('world')==='forge'
-  if(request.headers.has('X-Allocate'))return allocate(this,forge?6:7)
+  if(request.headers.has('X-Allocate'))return allocate(this,forge?6:7,new URL(request.url).searchParams.get('humans')==='1')
+  this.only=new URL(request.url).searchParams.get('humans')==='1'
   this.until=Number(request.headers.get('X-Until'))||Date.now()+2000
   const pair=new WebSocketPair(),socket=pair[1]
   socket.accept()
@@ -49,6 +50,15 @@ export class LiveLobby {
   for(const p of q)send(p,{kind:'waiting',count:q.length,cap})
   if(q.length)this.timer=setTimeout(()=>{
    if(!q.length)return
+   if(this.only){
+    if(this.slime&&q.length%2||q.length===1){
+     const extra=q.pop()
+     send(extra,{kind:'error',message:'No human pairing available. Try again or allow CPUs.'})
+     extra.socket.close(1000)
+    }
+    if(q.length)this.begin(q.splice(0),1)
+    return
+   }
    if((this.slime&&q.length%2)||q.length===1){
     const total=this.slime?q.length+1:4
     while(q.length<total){
