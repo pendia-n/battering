@@ -250,6 +250,15 @@ function reportRun(){
  const line=document.createElement('div')
  line.style.cssText='font:14px system-ui;color:#fff;padding:6px'
  line.textContent='Level · '+deviceRecord(CLASH_SETTING+'-levels',level)
+ panel.querySelector('[data-run-summary]')?.remove()
+ line.dataset.runSummary='1'
+ if(!user){
+  const link=document.createElement('a')
+  link.href='/auth/start?next='+encodeURIComponent(location.pathname+location.search)
+  link.style.cssText='display:block;color:#a6f4db;padding:6px'
+  link.textContent='Guest result · Sign in before your next solo run to rank and earn'
+  line.append(link)
+ }
  panel.append(line)
 }
 if(!humanMatch){const finishCity=gameOver;gameOver=function(reason){finishCity(reason);if(BATTERING_MODE==='solo')reportRun()}}

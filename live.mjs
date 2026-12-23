@@ -5,18 +5,18 @@ const bounded=(n,max=10000)=>Math.max(0,Math.min(max,Math.floor(Number(n)||0)))
 const send=(p,msg)=>{try{p.socket.send(JSON.stringify(msg))}catch{}}
 export class LiveLobby {
  constructor(){this.waiting=[];this.serial=0}
- join(request){
+ join(request,accepted){
   const forge=new URL(request.url).searchParams.get('world')==='forge'
   if(request.headers.has('X-Allocate'))return allocate(this,forge?6:7,new URL(request.url).searchParams.get('humans')==='1')
   this.only=new URL(request.url).searchParams.get('humans')==='1'
   this.until=Number(request.headers.get('X-Until'))||Date.now()+2000
-  const pair=new WebSocketPair(),socket=pair[1]
-  socket.accept()
+  const pair=accepted?null:new WebSocketPair(),socket=accepted||pair[1]
+  if(!accepted)socket.accept()
   const id=++this.serial
   const p={id,socket,name:decodeURIComponent(request.headers.get('X-Live-Name')||'')||'Guest '+id,joined:Date.now()}
   this.slime=new URL(request.url).searchParams.get('world')==='forge'
   this.waiting.push(p)
-  socket.addEventListener('message',e=>{
+  const message=e=>{
    const r=p.room
    if(!r||p.done||typeof e.data!=='string'||e.data.length>6500)return
    const now=Date.now()
@@ -36,11 +36,14 @@ export class LiveLobby {
       if(!cpu.hp&&!cpu.done){cpu.done=cpu.failed=true;cpu.time=now-r.start}}
    }
    if(data.done){p.done=true;p.failed=now<r.end-1000;p.time=now-r.start;this.tick(r)}
-  })
+  }
   const leave=()=>{if(p.left)return;p.left=true;this.waiting=this.waiting.filter(x=>x!==p)
    if(p.room){p.failed=true;p.done=true;this.tick(p.room)}else this.line()}
-  socket.addEventListener('close',leave);socket.addEventListener('error',leave)
   this.line()
+  if(accepted)return {message,leave:leave}
+  socket.addEventListener('message',message)
+  socket.addEventListener('close',leave)
+  socket.addEventListener('error',leave)
   return new Response(null,{status:101,webSocket:pair[0]})
  }
  line(){
@@ -63,7 +66,7 @@ export class LiveLobby {
     const total=this.slime?q.length+1:4
     while(q.length<total){
      const roll=Math.random(),id=++this.serial
-     q.push({id,cpu:true,name:'CPU '+(id-1),pace:roll<.25?.74:roll<.8?1:1.16,socket:{send(){},close(){}}})
+     q.push({id,cpu:true,name:'CPU '+(id-1),pace:.84+roll*.30,phase:Math.random()*Math.PI*2,socket:{send(){},close(){}}})
     }
    }
    this.begin(q.splice(0),1)
@@ -88,7 +91,10 @@ export class LiveLobby {
   for(const p of players)if(p.cpu&&!p.done&&!p.reported){
     const secs=(now-r.start)/1000
     p.ready=true;p.last=now;p.time=secs*1000
-    p.kills=Math.floor(secs*p.pace/(this.slime?3.5:6))
+    // Bounded bursts and rests. The derivative stays positive, so kills never regress.
+    const phase=p.phase??0
+    const elapsed=secs+2.5*(Math.sin(secs/8+phase)-Math.sin(phase))
+    p.kills=Math.floor(elapsed*p.pace/(this.slime?3.5:6))
     p.saved=Math.max(0,(r.initial||0)-Math.floor(secs/(19*p.pace)))
     p.hp=Math.max(0,Math.ceil((this.slime?185:100)*(1-secs/((this.slime?140:750)*p.pace))))
     if(!p.hp){p.failed=true;p.done=true}
