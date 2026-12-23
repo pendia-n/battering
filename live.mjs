@@ -5,18 +5,17 @@ const bounded=(n,max=10000)=>Math.max(0,Math.min(max,Math.floor(Number(n)||0)))
 const send=(p,msg)=>{try{p.socket.send(JSON.stringify(msg))}catch{}}
 export class LiveLobby {
  constructor(){this.waiting=[];this.serial=0}
- join(request,accepted){
+ join(request){
   const forge=new URL(request.url).searchParams.get('world')==='forge'
-  if(request.headers.has('X-Allocate'))return allocate(this,forge?6:7,new URL(request.url).searchParams.get('humans')==='1')
-  this.only=new URL(request.url).searchParams.get('humans')==='1'
+  if(request.headers.has('X-Allocate'))return allocate(this,forge?6:7)
   this.until=Number(request.headers.get('X-Until'))||Date.now()+2000
-  const pair=accepted?null:new WebSocketPair(),socket=accepted||pair[1]
-  if(!accepted)socket.accept()
+  const pair=new WebSocketPair(),socket=pair[1]
+  socket.accept()
   const id=++this.serial
   const p={id,socket,name:decodeURIComponent(request.headers.get('X-Live-Name')||'')||'Guest '+id,joined:Date.now()}
   this.slime=new URL(request.url).searchParams.get('world')==='forge'
   this.waiting.push(p)
-  const message=e=>{
+  socket.addEventListener('message',e=>{
    const r=p.room
    if(!r||p.done||typeof e.data!=='string'||e.data.length>6500)return
    const now=Date.now()
@@ -36,14 +35,11 @@ export class LiveLobby {
       if(!cpu.hp&&!cpu.done){cpu.done=cpu.failed=true;cpu.time=now-r.start}}
    }
    if(data.done){p.done=true;p.failed=now<r.end-1000;p.time=now-r.start;this.tick(r)}
-  }
+  })
   const leave=()=>{if(p.left)return;p.left=true;this.waiting=this.waiting.filter(x=>x!==p)
    if(p.room){p.failed=true;p.done=true;this.tick(p.room)}else this.line()}
+  socket.addEventListener('close',leave);socket.addEventListener('error',leave)
   this.line()
-  if(accepted)return {message,leave:leave}
-  socket.addEventListener('message',message)
-  socket.addEventListener('close',leave)
-  socket.addEventListener('error',leave)
   return new Response(null,{status:101,webSocket:pair[0]})
  }
  line(){
@@ -53,21 +49,10 @@ export class LiveLobby {
   for(const p of q)send(p,{kind:'waiting',count:q.length,cap})
   if(q.length)this.timer=setTimeout(()=>{
    if(!q.length)return
-   if(this.only){
-    if(this.slime&&q.length%2||q.length===1){
-     const extra=q.pop()
-     send(extra,{kind:'error',message:'No human pairing available. Try again or allow CPUs.'})
-     extra.socket.close(1000)
-    }
-    if(q.length)this.begin(q.splice(0),1)
-    return
-   }
-   if((this.slime&&q.length%2)||q.length===1){
-    const total=this.slime?q.length+1:4
-    while(q.length<total){
-     const roll=Math.random(),id=++this.serial
-     q.push({id,cpu:true,name:'CPU '+(id-1),pace:.84+roll*.30,phase:Math.random()*Math.PI*2,socket:{send(){},close(){}}})
-    }
+   const humans=q.length
+   while(q.length<cap){
+    const id=++this.serial
+    q.push({id,cpu:true,name:'Bot '+(q.length-humans+1),pace:.84+Math.random()*.30,phase:Math.random()*Math.PI*2,socket:{send(){},close(){}}})
    }
    this.begin(q.splice(0),1)
   },Math.max(0,this.until-Date.now()))

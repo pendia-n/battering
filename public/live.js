@@ -16,7 +16,7 @@ window.joinLive = function joinLive({world,start,snapshot,stop,mirror,bot}){
   const body=document.createElement('p');body.textContent=note;body.style.cssText='white-space:pre-line;margin:12px auto;color:white;max-width:500px'
   card.replaceChildren(head,body)
   if(links){
-   for(const [text,href] of [...(ended?[['Match again',slime?'/'+(only?'?humans=1&again=1':'?again=1'):location.href]]:[]),['Main menu','/'],...(bot?[['Play vs machine',bot]]:[])]){
+   for(const [text,href] of [...(ended?[['Match again',slime?'/?again=1':location.href]]:[]),['Main menu','/'],...(bot?[['Play vs machine',bot]]:[])]){
     const link=document.createElement('a');link.textContent=text;link.href=href
     link.style.cssText='display:inline-block;background:#126357;color:white;border:1px solid #5ccdaf;padding:8px 14px;margin:6px;border-radius:9px'
     card.append(link)
@@ -24,8 +24,7 @@ window.joinLive = function joinLive({world,start,snapshot,stop,mirror,bot}){
   }
  }
  show('Finding players…','Free live match · No tokens or solo ranking')
- const only=new URLSearchParams(location.search).get('humans')==='1'||document.getElementById('humans')?.checked
- const ws=new WebSocket('wss://'+location.host+'/api/live?world='+encodeURIComponent(world)+(only?'&humans=1':''))
+ const ws=new WebSocket('wss://'+location.host+'/api/live?world='+encodeURIComponent(world))
  let id,round,begin,clock,playing=false,ended=false,until=0
  const cancel=()=>{clearInterval(begin);clearInterval(clock);playing=false;stop()}
  const score=row=>row.name+'  '+(row.left?'Left':(row.failed?'Out · ':'')+(slime?row.kills+' slimes · '+row.hp+' HP':row.saved+' safe · '+row.kills+' kills'))
@@ -39,7 +38,7 @@ window.joinLive = function joinLive({world,start,snapshot,stop,mirror,bot}){
  ws.onmessage=e=>{
   const data=JSON.parse(e.data)
   if(data.kind==='error')return fail(data.message)
-  if(data.kind==='waiting')show('Finding players · '+data.count+'/'+data.cap,only?'Humans only · up to 30 seconds':'Quick Match · 2 seconds · CPU fallback\nFree live match · No tokens or solo ranking')
+  if(data.kind==='waiting')show('Finding players · '+data.count+'/'+data.cap,'Joining players… Bots take any open spots.\nFree live match · No tokens or solo ranking')
   if(data.kind==='prepare'){
    cancel();round=data.round;id=data.id
    const at=performance.now()+data.delay

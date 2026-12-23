@@ -34,3 +34,20 @@ test('paired forge rounds advance six to four to two, with no machine seat',()=>
  assert.equal(p[5].packets.at(-1).rows[0].id,5)
 })
 
+
+test('multiplayer keeps arrivals together and fills only empty seats',async()=>{
+ const forge=import.meta.url.includes('unclasp-slime')
+ const cap=forge?6:7
+ for(let n=1;n<=cap;n++){
+  const l=new LiveLobby()
+  l.slime=forge
+  l.until=Date.now()
+  l.serial=n
+  l.waiting=Array.from({length:n},(_,i)=>entry(i+1))
+  const players=[...l.waiting]
+  const roster=await new Promise(resolve=>{l.begin=resolve;l.line()})
+  assert.equal(roster.length,cap)
+  assert.deepEqual(roster.slice(0,n),players)
+  assert.equal(roster.filter(p=>p.cpu&&p.name.startsWith('Bot ')).length,cap-n)
+ }
+})

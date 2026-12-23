@@ -32,7 +32,7 @@ Production: battering.balagan.live. Service bindings: balagan accounts and balag
 Existing Balagan sessions are restored automatically when opening the menu, ranking or game-entry page. Returning to a menu refreshes account state. An active run never triggers automatic navigation. `/auth/restore` returns anonymous visitors without forcing a sign-in form. Cookies remain host-scoped, Secure, HttpOnly and SameSite=Lax; token and combat rules are unchanged.
 
 ## Quick Match
-Each live group gets a dedicated room. After two seconds, a lone arrival competes against three labelled CPU score simulations. Each human protects their own civilians. Survivor count, kills and health break ties among finishers. No wallet or ranked results.
+Each live group gets a dedicated room. After two seconds, bots complete the seven-player roster. Each human protects their own civilians. Survivor count, kills and health break ties among finishers. No wallet or ranked results.
 
 ## Match preferences
-Quick Match searches for two seconds and permits CPU fill. Humans only has a separate queue with a 30-second limit. Leaving forfeits the seat. No official standings or rewards apply to live games. Graphics resolution preferences and recent results stay on this device.
+Multiplayer groups players for up to two seconds and fills open seats with labelled bots. Leaving forfeits the seat. No official standings or rewards apply to live games. Graphics resolution preferences and recent results stay on this device.
