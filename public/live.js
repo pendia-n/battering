@@ -23,7 +23,7 @@ window.joinLive = function joinLive({world,start,snapshot,stop,mirror,bot}){
    }
   }
  }
- show('Finding players…','Free live match · No tokens or solo ranking')
+ show('Finding players…','Free · Two signed-in players needed for rewards')
  const ws=new WebSocket('wss://'+location.host+'/api/live?world='+encodeURIComponent(world))
  let id,round,begin,clock,playing=false,ended=false,until=0
  const cancel=()=>{clearInterval(begin);clearInterval(clock);playing=false;stop()}
@@ -38,14 +38,14 @@ window.joinLive = function joinLive({world,start,snapshot,stop,mirror,bot}){
  ws.onmessage=e=>{
   const data=JSON.parse(e.data)
   if(data.kind==='error')return fail(data.message)
-  if(data.kind==='waiting')show('Finding players · '+data.count+'/'+data.cap,'Joining players… Bots take any open spots.\nFree live match · No tokens or solo ranking')
+  if(data.kind==='waiting')show('Finding players · '+data.count+'/'+data.cap,'Joining players… Bots take any open spots.\nFree · Two signed-in players needed for rewards')
   if(data.kind==='prepare'){
    cancel();round=data.round;id=data.id
    const at=performance.now()+data.delay
    until=at+data.duration
    begin=setInterval(()=>{
     const left=Math.ceil((at-performance.now())/1000)
-    if(left>0){show((round>1?'Advanced · ':'')+'Round '+round+' · '+left,data.names.join('  ·  ')+(data.rival?'\nOpposite you · '+data.rival:''),false);return}
+    if(left>0){show((round>1?'Advanced · ':'')+'Round '+round+' · '+left,(data.eligible?'Reward match · ':'Practice · ')+data.names.join('  ·  ')+(data.rival?'\nOpposite you · '+data.rival:''),false);return}
     clearInterval(begin);panel.style.display='none';playing=true
     start(data);clock=setInterval(()=>submit(),250);submit()
    },80)
@@ -70,7 +70,7 @@ window.joinLive = function joinLive({world,start,snapshot,stop,mirror,bot}){
     const key='best:'+world
     localStorage.setItem(key,String(Math.max(Number(localStorage.getItem(key))||0,slime?mine.kills:mine.saved)))
    }catch{}
-   show(data.eliminated?'Eliminated · Round '+round:'Live results',data.rows.map((r,i)=>(i+1)+'. '+score(r)+(r.id===id?' (you)':'')).join('\n'))
+   show(data.eliminated?'Eliminated · Round '+round:'Live results',(data.reward?data.reward+'\n':'')+data.rows.map((r,i)=>(i+1)+'. '+score(r)+(r.id===id?' (you)':'')).join('\n'))
   }
  }
  return {finish:()=>submit(true),time:()=>Math.max(0,(until-performance.now())/1000)}
